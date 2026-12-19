@@ -2,6 +2,7 @@ use std::{path::PathBuf, time::Duration};
 
 use chrono::{Days, Local, NaiveDate};
 use clap::{ArgGroup, Parser, Subcommand};
+use clap_complete::Shell;
 
 fn ttrack_clap_date_parser(date: &str) -> Result<NaiveDate, String> {
     match date {
@@ -237,6 +238,17 @@ pub struct StartCommand {
     pub project: Option<String>,
 }
 
+#[derive(Parser)]
+#[command(
+    name = "completion",
+    about = "Generate shell completion scripts",
+    hide = true
+)]
+pub struct CompletionCommand {
+    #[arg(value_enum, help = "The shell to generate completions for")]
+    pub shell: Shell,
+}
+
 #[derive(Subcommand)]
 pub enum Command {
     Track(TrackCommand),
@@ -245,6 +257,7 @@ pub enum Command {
     Pause,
     Resume,
     Stop,
+    Completion(CompletionCommand),
 }
 
 #[derive(Parser)]
@@ -253,10 +266,11 @@ pub struct Cli {
     #[arg(
         short,
         long,
-        help = "File where to store tracking data",
-        required = true
+        global = true,
+        value_name = "FILE",
+        help = "File where to store tracking data"
     )]
-    pub file: PathBuf,
+    pub file: Option<PathBuf>,
 
     #[command(subcommand)]
     pub command: Command,

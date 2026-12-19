@@ -9,7 +9,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use clap::Parser;
+use clap::{CommandFactory, Parser};
 use cli::{Cli, Command};
 use rootcause::compat::MainReport;
 use rootcause::{bail, option_ext::OptionExt, prelude::ResultExt};
@@ -49,31 +49,43 @@ fn current_task_file_for(file: &Path) -> rootcause::Result<PathBuf> {
 }
 
 fn main() -> Result<(), MainReport> {
-    let args: Vec<_> = std::env::args_os().collect();
-    if completion::try_run_from(&args) {
-        return Ok(());
-    }
+    let cli = Cli::parse();
 
-    let Cli { file, command } = Cli::parse_from(args);
+    match cli.command {
+        Command::Completion(cmd) => {
+            completion::print(cmd.shell);
+        }
+        command => {
+            let file = cli.file.unwrap_or_else(|| {
+                Cli::command()
+                    .error(
+                        clap::error::ErrorKind::MissingRequiredArgument,
+                        "the following required arguments were not provided:\n  -f <FILE>",
+                    )
+                    .exit()
+            });
 
-    match command {
-        Command::Track(cmd) => handlers::handle_track(cmd, file)?,
-        Command::Report(cmd) => handlers::handle_report(cmd, file)?,
-        Command::Start(cmd) => {
-            let current_task_file = current_task_file_for(&file)?;
-            handlers::handle_start(cmd, current_task_file)?;
-        }
-        Command::Pause => {
-            let current_task_file = current_task_file_for(&file)?;
-            handlers::handle_pause(current_task_file)?;
-        }
-        Command::Resume => {
-            let current_task_file = current_task_file_for(&file)?;
-            handlers::handle_resume(current_task_file)?;
-        }
-        Command::Stop => {
-            let current_task_file = current_task_file_for(&file)?;
-            handlers::handle_stop(current_task_file, file)?;
+            match command {
+                Command::Track(cmd) => handlers::handle_track(cmd, file)?,
+                Command::Report(cmd) => handlers::handle_report(cmd, file)?,
+                Command::Start(cmd) => {
+                    let current_task_file = current_task_file_for(&file)?;
+                    handlers::handle_start(cmd, current_task_file)?;
+                }
+                Command::Pause => {
+                    let current_task_file = current_task_file_for(&file)?;
+                    handlers::handle_pause(current_task_file)?;
+                }
+                Command::Resume => {
+                    let current_task_file = current_task_file_for(&file)?;
+                    handlers::handle_resume(current_task_file)?;
+                }
+                Command::Stop => {
+                    let current_task_file = current_task_file_for(&file)?;
+                    handlers::handle_stop(current_task_file, file)?;
+                }
+                Command::Completion(_) => unreachable!("completion handled above"),
+            }
         }
     }
 
