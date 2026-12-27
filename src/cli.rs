@@ -122,9 +122,35 @@ fn ttrack_clap_duration_parser(duration: &str) -> Result<Duration, String> {
     Ok(Duration::from_secs(total))
 }
 
+type TrackEntry = (Duration, String, Option<String>);
+
+fn parse_track_entry(entry: &str) -> Result<TrackEntry, String> {
+    let entry = entry.trim();
+    let (task, project) = match entry.rsplit_once(char::is_whitespace) {
+        Some((_, "#")) => return Err("Expected a project name after '#'".into()),
+        Some((task, tag)) if tag.starts_with('#') => (task.trim_end(), Some(tag[1..].to_owned())),
+        _ => (entry, None),
+    };
+    let (duration, description) = task
+        .split_once(char::is_whitespace)
+        .ok_or("Expected a duration followed by a description")?;
+    Ok((
+        ttrack_clap_duration_parser(duration)?,
+        description.trim_start().to_owned(),
+        project,
+    ))
+}
+
 #[derive(Parser)]
 #[command(name = "track", visible_alias = "t", about = "Track a new time record")]
 pub struct TrackCommand {
+    #[arg(
+        help = "A quoted entry, e.g. \"1h Some task description #project\"",
+        value_parser = parse_track_entry,
+        conflicts_with_all = ["time", "description", "project"]
+    )]
+    pub entry: Option<TrackEntry>,
+
     #[arg(
         long,
         help = "The date the record is created",
@@ -138,17 +164,17 @@ pub struct TrackCommand {
         long,
         help = "The time duration of the record (e.g. 3600, 2h, 1h30m, 1h30)",
         value_parser = clap::builder::ValueParser::new(ttrack_clap_duration_parser),
-        required = true
+        required_unless_present = "entry"
     )]
-    pub time: Duration,
+    pub time: Option<Duration>,
 
     #[arg(
         short,
         long,
         help = "The description of the time record (what has been done)",
-        required = true
+        required_unless_present = "entry"
     )]
-    pub description: String,
+    pub description: Option<String>,
 
     #[arg(
         short,

@@ -127,11 +127,19 @@ fn report_by_project(data: &[TimeRecord]) {
 }
 
 pub fn handle_track(cmd: TrackCommand, filename: PathBuf) -> rootcause::Result<()> {
+    let (duration, description, project) = match cmd.entry {
+        Some(entry) => entry,
+        None => (
+            cmd.time.context("Missing duration")?,
+            cmd.description.context("Missing description")?,
+            cmd.project,
+        ),
+    };
     let tr = TimeRecord {
         created_at: cmd.date,
-        duration: cmd.time,
-        description: cmd.description,
-        project: cmd.project,
+        duration,
+        description,
+        project,
     };
 
     write_record_to_file(&filename, tr)
