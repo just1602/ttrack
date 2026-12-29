@@ -95,6 +95,31 @@ fn report_relative_flags_select_expected_days() {
 }
 
 #[test]
+fn track_accepts_a_quoted_entry_with_an_optional_project() {
+    let dir = tempdir().unwrap();
+    for entry in ["1h Some task description #project", "1h30 Review #42 today"] {
+        run_ok(dir.path(), &["track", "--date", "2026-11-24", entry]);
+    }
+    assert_eq!(
+        fs::read_to_string(data_file(dir.path())).unwrap(),
+        "2026-11-24|3600|0|Some task description|project\n2026-11-24|5400|0|Review #42 today|\n"
+    );
+}
+
+#[test]
+fn track_rejects_invalid_or_mixed_entries_before_writing() {
+    let dir = tempdir().unwrap();
+    for entry in ["1h", "1h #project", "1h Task #", "invalid Task"] {
+        assert_clean_error(&run_in(dir.path(), &["track", entry]), "invalid value");
+    }
+    for option in ["-t", "-d", "-p"] {
+        let result = run_in(dir.path(), &["track", "1h Task", option, "30"]);
+        assert_clean_error(&result, "cannot be used with");
+    }
+    assert!(!data_file(dir.path()).exists());
+}
+
+#[test]
 fn stop_appends_segments_and_clears_state() {
     let temp_dir = tempdir().expect("Failed to create test temp dir");
     run_ok(

@@ -12,6 +12,15 @@ To track a new time period:
 ttrack -f your-data-file.csv track -t <time-in-seconds> -d <description> -p [project-name]
 ```
 
+You can also quote the duration, description and optional project together:
+
+```
+ttrack -f your-data-file.csv track "1h30m Review changes #project"
+```
+
+Only a final word starting with `#` sets the project. Use `-d` and `-t` if
+the description itself ends in a hashtag. Both forms accept `--date`.
+
 To get information about the tracked time period, you can use the `report` command. For now, the default behavior is just printing the total amount of hours, but you can use `--by-project` to get a more detailed report.
 
 ## Data file
